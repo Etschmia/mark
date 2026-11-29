@@ -158,10 +158,7 @@ export const updateTabTimestamp = (tab: Tab): Tab => ({
  * Check if tab has unsaved changes
  */
 export const hasUnsavedChanges = (tab: Tab): boolean => {
-  if (tab.fileSource.type === 'github') {
-    return tab.content !== tab.originalContent;
-  }
-  // For local files, check if content differs from original content or if explicitly marked as unsaved
+  // Changed if content differs from original content or if explicitly marked as unsaved
   return tab.content !== tab.originalContent || tab.hasUnsavedChanges;
 };
 

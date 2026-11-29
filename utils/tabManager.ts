@@ -520,20 +520,6 @@ export class TabManager {
   }
 
   /**
-   * Find tab by file source (for GitHub file duplicate detection)
-   */
-  findTabByFileSource(fileSource: FileSource): Tab | null {
-    if (fileSource.type === 'github' && fileSource.repository && fileSource.path) {
-      return this.state.tabs.find(tab => 
-        tab.fileSource.type === 'github' &&
-        tab.fileSource.repository?.full_name === fileSource.repository?.full_name &&
-        tab.fileSource.path === fileSource.path
-      ) || null;
-    }
-    return null;
-  }
-
-  /**
    * Persist state via StorageService
    */
   private persistState(): void {
@@ -606,7 +592,10 @@ export class TabManager {
         filename: tabData.filename,
         content: tabData.content,
         fileHandle: null, // File handles cannot be persisted
-        fileSource: tabData.fileSource,
+        // Legacy tabs may still carry a GitHub source; treat them as local documents
+        fileSource: tabData.fileSource?.type === 'local'
+          ? tabData.fileSource
+          : { type: 'local' as const },
         originalContent: tabData.originalContent,
         history: tabData.history,
         historyIndex: tabData.historyIndex,

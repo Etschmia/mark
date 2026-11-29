@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { TabManager } from '../utils/tabManager';
-import { GitHubState, FileSource } from '../types';
+import { FileSource } from '../types';
 import { isDesktopApp } from '../utils/environment';
 
 
@@ -15,12 +15,9 @@ declare global {
 interface UseFileServiceParams {
   tabManagerRef: React.RefObject<TabManager>;
   syncStateToActiveTab: () => void;
-  githubState: GitHubState;
-  setIsSaveOptionsModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setFileName: React.Dispatch<React.SetStateAction<string>>;
   fileHandleRef: React.RefObject<FileSystemFileHandle | null>;
-  setGithubState: React.Dispatch<React.SetStateAction<GitHubState>>;
-  createNewTab: (content?: string, filename?: string, fileHandle?: FileSystemFileHandle, fileSource?: any) => string;
+  createNewTab: (content?: string, filename?: string, fileHandle?: FileSystemFileHandle, fileSource?: FileSource) => string;
   switchToTab: (tabId: string) => boolean;
 }
 
@@ -29,7 +26,6 @@ interface UseFileServiceParams {
 async function handleDesktopOpen(
   tabManagerRef: React.RefObject<TabManager>,
   syncStateToActiveTab: () => void,
-  setGithubState: React.Dispatch<React.SetStateAction<GitHubState>>,
   createNewTab: UseFileServiceParams['createNewTab'],
   switchToTab: (tabId: string) => boolean,
 ) {
@@ -51,14 +47,11 @@ async function handleDesktopOpen(
 
   const fileSource: FileSource = { type: 'local', path: result.filePath };
   createNewTab(result.content, result.fileName, undefined, fileSource);
-  setGithubState(prev => ({ ...prev, currentFile: null }));
 }
 
 async function handleDesktopSave(
   tabManagerRef: React.RefObject<TabManager>,
   syncStateToActiveTab: () => void,
-  githubState: GitHubState,
-  setIsSaveOptionsModalOpen: React.Dispatch<React.SetStateAction<boolean>>,
   setFileName: React.Dispatch<React.SetStateAction<string>>,
 ) {
   const activeTab = tabManagerRef.current?.getActiveTab();
@@ -67,12 +60,6 @@ async function handleDesktopSave(
   syncStateToActiveTab();
   const updatedTab = tabManagerRef.current?.getActiveTab();
   if (!updatedTab) return;
-
-  // GitHub files still go through the save options modal
-  if (updatedTab.fileSource.type === 'github' && githubState.auth.isConnected) {
-    setIsSaveOptionsModalOpen(true);
-    return;
-  }
 
   const { desktopSaveToPath, desktopSaveFileAs } = await import('./desktopFileService');
 
@@ -130,11 +117,8 @@ export async function openFileByPath(
 export const useFileService = ({
   tabManagerRef,
   syncStateToActiveTab,
-  githubState,
-  setIsSaveOptionsModalOpen,
   setFileName,
   fileHandleRef,
-  setGithubState,
   createNewTab,
   switchToTab,
 }: UseFileServiceParams) => {
@@ -142,7 +126,7 @@ export const useFileService = ({
     // Desktop mode: native dialog
     if (isDesktopApp()) {
       await handleDesktopOpen(
-        tabManagerRef, syncStateToActiveTab, setGithubState, createNewTab, switchToTab,
+        tabManagerRef, syncStateToActiveTab, createNewTab, switchToTab,
       );
       return;
     }
@@ -194,7 +178,6 @@ export const useFileService = ({
         }
 
         createNewTab(content, file.name, handle, { type: 'local' });
-        setGithubState(prev => ({ ...prev, currentFile: null }));
         return;
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') {
@@ -221,19 +204,18 @@ export const useFileService = ({
             return;
           }
           createNewTab(content, file.name, undefined, { type: 'local' });
-          setGithubState(prev => ({ ...prev, currentFile: null }));
         };
         reader.readAsText(file);
       }
     };
     input.click();
-  }, [createNewTab, switchToTab, syncStateToActiveTab, tabManagerRef, setGithubState]);
+  }, [createNewTab, switchToTab, syncStateToActiveTab, tabManagerRef]);
 
   const handleSaveFile = useCallback(async () => {
     // Desktop mode: native save
     if (isDesktopApp()) {
       await handleDesktopSave(
-        tabManagerRef, syncStateToActiveTab, githubState, setIsSaveOptionsModalOpen, setFileName,
+        tabManagerRef, syncStateToActiveTab, setFileName,
       );
       return;
     }
@@ -245,12 +227,6 @@ export const useFileService = ({
     syncStateToActiveTab();
     const updatedActiveTab = tabManagerRef.current?.getActiveTab();
     if (!updatedActiveTab) return;
-
-    // GitHub files
-    if (updatedActiveTab.fileSource.type === 'github' && githubState.auth.isConnected) {
-      setIsSaveOptionsModalOpen(true);
-      return;
-    }
 
     const saveOperation = async (handle: FileSystemFileHandle) => {
       const writable = await handle.createWritable();
@@ -302,7 +278,7 @@ export const useFileService = ({
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     tabManagerRef.current?.markTabAsSaved(updatedActiveTab.id);
-  }, [syncStateToActiveTab, githubState.auth.isConnected, tabManagerRef, setIsSaveOptionsModalOpen, setFileName, fileHandleRef]);
+  }, [syncStateToActiveTab, tabManagerRef, setFileName, fileHandleRef]);
 
   const handleSaveFileAs = useCallback(async () => {
     syncStateToActiveTab();

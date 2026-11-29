@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { FormatType, GitHubState } from '../types';
+import { FormatType } from '../types';
 import { BoldIcon, ItalicIcon, H1Icon, H2Icon, H3Icon, ListUlIcon, ListOlIcon, QuoteIcon, CodeIcon, FormulaIcon, StrikethroughIcon, UndoIcon, TableIcon, ImageIcon, ChecklistIcon, LinkIcon, ExportIcon, SearchIcon, InstallIcon, UpdateIcon, MarkdownIcon, InfoIcon, LinterIcon, FrontmatterIcon } from './icons/Icons';
 import { ExportFormat, exportAsHtml, exportAsPdf, exportAsDocx } from '../utils/exportUtils';
 import { pwaManager } from '../utils/pwaManager';
@@ -24,10 +24,6 @@ interface ToolbarProps {
   setIsAboutModalOpen: (open: boolean) => void;
   // Update modal props
   onUpdate: () => void;
-  // GitHub integration props
-  githubState: GitHubState;
-  onGitHubConnect: () => void;
-  onGitHubDisconnect: () => void;
   // Save state props
   hasUnsavedChanges: boolean;
   // Linter props
@@ -92,10 +88,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onUpdate,
   // Frontmatter props
   setIsFrontmatterModalOpen,
-  // GitHub props
-  githubState,
-  onGitHubConnect,
-  onGitHubDisconnect,
   // Save state props
   hasUnsavedChanges,
   // Linter props
@@ -393,20 +385,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                     <span>Update</span>
                   </>
                 )}
-              </button>
-              {/* GitHub Button in Dropdown */}
-              <button
-                onClick={() => {
-                  if (githubState.auth.isConnected) {
-                    onGitHubDisconnect();
-                  } else {
-                    onGitHubConnect();
-                  }
-                  setIsHelpDropdownOpen(false);
-                }}
-                className={`block w-full text-left px-4 py-2 text-sm transition-colors duration-150 ${dropdownItemClass}`}
-              >
-                {githubState.auth.isConnected ? '🔌 Disconnect GitHub' : '🔗 Connect GitHub'}
               </button>
               {/* Install Button in Dropdown */}
               {canInstallPWA && (

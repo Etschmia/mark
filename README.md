@@ -25,7 +25,6 @@ A powerful, lightweight, browser-based Markdown editor designed for simplicity, 
 - **Modern File System Integration** - Native file save/open with File System Access API
 - **Legacy Browser Support** - Download/upload fallback for older browsers
 - **Auto-Save to LocalStorage** - Never lose your work with persistent storage
-- **GitHub Integration** - Direct file loading and saving to GitHub repositories
 - **YAML Frontmatter Support** - Edit document metadata (title, date, description, tags, author) with visual editor
 
 ### 🎨 **User Experience**
@@ -110,7 +109,6 @@ npm run build
 ### `Toolbar.tsx`
 - Complete formatting controls
 - File operations (New, Open, Save, Export)
-- GitHub integration via help menu
 - Help system dropdown
 
 ## 🛠️ Technical Stack
@@ -120,7 +118,6 @@ npm run build
 - **Markdown Processing:** marked 16.2.1, DOMPurify 3.2.6
 - **Syntax Highlighting:** highlight.js 11.11.1 (12+ languages)
 - **Export:** jsPDF 3.0.2, html2canvas 1.4.1
-- **GitHub Integration:** @octokit/rest 22.0.0
 - **Styling:** Tailwind CSS utility classes
 - **PWA:** Workbox, Web Manifest
 
@@ -138,7 +135,6 @@ Install as a native application with:
 - **Client-Side Only** - All processing happens in your browser
 - **No Registration Required** - Immediate access without account creation
 - **XSS Protection** - DOMPurify sanitization of all HTML output
-- **Secure GitHub OAuth** - Device flow authentication with token storage
 
 ## 🤝 Contributing
 
@@ -162,5 +158,4 @@ Distributed under the GPL License. See `LICENSE` for more information.
 - [highlight.js](https://highlightjs.org/) - Syntax highlighting for the web
 - [jsPDF](https://github.com/parallax/jsPDF) - Client-side JavaScript PDF generation
 - [html2canvas](https://html2canvas.hertzen.com/) - Screenshots with JavaScript
-- [Octokit](https://github.com/octokit/octokit.js) - GitHub API client
 - [Tailwind CSS](https://tailwindcss.com/) - Utility-first CSS framework

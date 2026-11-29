@@ -3,7 +3,7 @@ import { Editor, EditorRef } from './components/Editor';
 import { Preview } from './components/Preview';
 import { Toolbar } from './components/Toolbar';
 import { TabBar } from './components/TabBar';
-import { FormatType, GitHubState, GitHubUser, GitHubRepository, GitHubFile, GitHubCommitOptions, FileSource, TabManagerState, Tab, EditorState } from './types';
+import { FormatType, FileSource, TabManagerState, Tab, EditorState } from './types';
 import { themes } from './components/preview-themes';
 import { EditorSettings, defaultEditorSettings } from './components/SettingsModal';
 import { HelpModal } from './components/HelpModal';
@@ -13,9 +13,6 @@ import { AboutModal } from './components/AboutModal';
 import { UpdateInfoModal } from './components/UpdateInfoModal';
 import { FrontmatterModal } from './components/FrontmatterModal';
 import { pwaManager } from './utils/pwaManager';
-import { githubService } from './utils/githubService';
-import { GitHubModal } from './components/GitHubModal';
-import { SaveOptionsModal } from './components/SaveOptionsModal';
 import { ConfirmationModal } from './components/ConfirmationModal';
 import { TabManager } from './utils/tabManager';
 import { DEFAULT_TAB_CONTENT } from './utils/tabUtils';
@@ -32,7 +29,6 @@ import { useTabManager } from './hooks/useTabManager';
 import { useAppTheme } from './hooks/useAppTheme';
 import { getScrollbarColors } from './utils/appThemes';
 import { useFileService } from './services/fileService';
-import { useGitHubServiceHandlers } from './services/githubServiceHandlers';
 import { useFormatting } from './hooks/useFormatting';
 import { useHistoryManager } from './hooks/useHistoryManager';
 import { useLinter } from './hooks/useLinter';
@@ -155,31 +151,6 @@ const App: React.FC = () => {
   const [tabContextMenuPosition, setTabContextMenuPosition] = useState({ x: 0, y: 0 });
   const [tabContextMenuTabId, setTabContextMenuTabId] = useState<string | null>(null);
 
-  // GitHub integration state
-  const [githubState, setGithubState] = useState<GitHubState>({
-    auth: {
-      isConnected: false,
-      user: null,
-      accessToken: null,
-      tokenExpiry: null
-    },
-    repositories: [],
-    currentRepository: null,
-    currentFile: null,
-    currentPath: '',
-    files: [],
-    isLoadingRepos: false,
-    isLoadingFiles: false,
-    isLoadingFile: false,
-    isCommitting: false,
-    error: null,
-    lastSync: null
-  });
-
-  // GitHub modal states
-  const [isGitHubModalOpen, setIsGitHubModalOpen] = useState(false);
-  const [isSaveOptionsModalOpen, setIsSaveOptionsModalOpen] = useState(false);
-
   // Tab confirmation modal states
   const [isTabConfirmationOpen, setIsTabConfirmationOpen] = useState(false);
   const [tabConfirmationData, setTabConfirmationData] = useState<{
@@ -289,36 +260,10 @@ const App: React.FC = () => {
   const { handleOpenFile, handleSaveFile, handleSaveFileAs } = useFileService({
     tabManagerRef,
     syncStateToActiveTab,
-    githubState,
-    setIsSaveOptionsModalOpen,
     setFileName,
     fileHandleRef,
-    setGithubState,
     createNewTab,
     switchToTab,
-  });
-
-  // Use the GitHub service handlers hook
-  const {
-    handleGitHubConnect,
-    handleGitHubDisconnect,
-    handleBrowseRepositories,
-    handleRepositorySelect,
-    handleFileSelect,
-    handleGitHubNavigate,
-    handleGitHubSave,
-  } = useGitHubServiceHandlers({
-    githubState,
-    setGithubState,
-    isOffline,
-    setIsGitHubModalOpen,
-    createNewTab,
-    switchToTab,
-    tabManagerRef,
-    syncStateToActiveTab,
-    setFileSource,
-    setOriginalContent,
-    setIsSaveOptionsModalOpen,
   });
 
   // Use the history manager hook
@@ -352,9 +297,6 @@ const App: React.FC = () => {
     handleNewFile: () => {
       // Create new tab with default welcome content (no parameters = default tab)
       createNewTab();
-
-      // Reset GitHub state for new file
-      setGithubState(prev => ({ ...prev, currentFile: null }));
 
       editorRef.current?.focus();
     },
@@ -562,7 +504,7 @@ const App: React.FC = () => {
       // Don't handle shortcuts when typing in input fields or modals are open
       const target = event.target as HTMLElement;
       const isInputField = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.contentEditable === 'true';
-      const isModalOpen = isHelpModalOpen || isCheatSheetModalOpen || isSettingsModalOpen || isAboutModalOpen || isFrontmatterModalOpen || isGitHubModalOpen || isSaveOptionsModalOpen || isTabConfirmationOpen;
+      const isModalOpen = isHelpModalOpen || isCheatSheetModalOpen || isSettingsModalOpen || isAboutModalOpen || isFrontmatterModalOpen || isTabConfirmationOpen;
 
       if (isInputField || isModalOpen) {
         return;
@@ -632,7 +574,7 @@ const App: React.FC = () => {
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [tabManagerState.activeTabId, isHelpModalOpen, isCheatSheetModalOpen, isSettingsModalOpen, isAboutModalOpen, isFrontmatterModalOpen, isGitHubModalOpen, isSaveOptionsModalOpen, isTabConfirmationOpen, switchToTab, closeTab, createNewTab]);
+  }, [tabManagerState.activeTabId, isHelpModalOpen, isCheatSheetModalOpen, isSettingsModalOpen, isAboutModalOpen, isFrontmatterModalOpen, isTabConfirmationOpen, switchToTab, closeTab, createNewTab]);
 
   // Native menu event listener (desktop only)
   useEffect(() => {
@@ -647,7 +589,6 @@ const App: React.FC = () => {
         switch (event.payload) {
           case 'new_file':
             createNewTab();
-            setGithubState(prev => ({ ...prev, currentFile: null }));
             editorRef.current?.focus();
             break;
           case 'open_file':
@@ -707,17 +648,6 @@ const App: React.FC = () => {
     openFolder, closeTab, toggleSidebar, tabManagerState.activeTabId,
   ]);
 
-  // Check if current content differs from original (for GitHub files)
-  const hasUnsavedChanges = useCallback(() => {
-    const activeTab = tabManagerRef.current.getActiveTab();
-    if (!activeTab) return false;
-
-    if (activeTab.fileSource.type === 'github') {
-      return activeTab.content !== activeTab.originalContent;
-    }
-    return false; // Local files don't need change tracking for save options
-  }, []);
-
   // Check if there are unsaved changes for toolbar display
   const hasUnsavedChangesForToolbar = useCallback(() => {
     const activeTab = tabManagerRef.current.getActiveTab();
@@ -728,12 +658,7 @@ const App: React.FC = () => {
       return false;
     }
 
-    // For GitHub files, check against original content
-    if (activeTab.fileSource.type === 'github') {
-      return activeTab.content !== activeTab.originalContent;
-    }
-
-    // For local files, check if tab has unsaved changes flag
+    // Check if tab has unsaved changes flag
     return activeTab.hasUnsavedChanges;
   }, [markdown, fileName]); // Re-evaluate when content or filename changes
 
@@ -775,35 +700,6 @@ const App: React.FC = () => {
       setIsHelpModalOpen(true);
     }
 
-    // Initialize GitHub authentication if token exists
-    const initGitHub = async () => {
-      try {
-        // Check for OAuth callback first
-        const callbackResult = await githubService.handleOAuthCallback();
-        if (callbackResult) {
-          setGithubState(prev => ({
-            ...prev,
-            auth: {
-              isConnected: true,
-              user: callbackResult.user,
-              accessToken: callbackResult.token,
-              tokenExpiry: null
-            },
-            error: null
-          }));
-          return;
-        }
-
-        // If no callback, try stored token
-        await initializeGitHubAuth();
-      } catch (error) {
-        console.error('Failed to initialize GitHub:', error);
-        // Continue without GitHub auth
-      }
-    };
-
-    initGitHub();
-
     // Add global force update function for debugging
     (window as any).forceAppUpdate = async () => {
       console.log('🔄 Forcing app update via global function...');
@@ -833,44 +729,6 @@ const App: React.FC = () => {
       }
     };
   }, [addHistoryEntry]);
-
-  // GitHub Authentication Functions
-  const initializeGitHubAuth = async () => {
-    const storedToken = githubService.getStoredToken();
-    if (storedToken) {
-      try {
-        setGithubState(prev => ({
-          ...prev,
-          auth: { ...prev.auth, isConnected: false }
-        }));
-
-        const user = await githubService.initializeWithToken(storedToken);
-
-        setGithubState(prev => ({
-          ...prev,
-          auth: {
-            isConnected: true,
-            user,
-            accessToken: storedToken,
-            tokenExpiry: null
-          },
-          error: null
-        }));
-      } catch (error) {
-        console.error('Failed to initialize GitHub auth:', error);
-        setGithubState(prev => ({
-          ...prev,
-          auth: {
-            isConnected: false,
-            user: null,
-            accessToken: null,
-            tokenExpiry: null
-          },
-          error: 'Authentication failed'
-        }));
-      }
-    }
-  };
 
   // Handler for frontmatter save
   const handleFrontmatterSave = useCallback((newFrontmatter: FrontmatterData) => {
@@ -981,31 +839,12 @@ const App: React.FC = () => {
         </div>
       )}
 
-      {/* GitHub Error Display */}
-      {githubState.error && (
-        <div className="bg-red-600 text-white text-center py-2 text-sm font-medium flex items-center justify-center gap-2">
-          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-          </svg>
-          {githubState.error}
-          <button
-            onClick={() => setGithubState(prev => ({ ...prev, error: null }))}
-            className="ml-2 underline hover:no-underline"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
       <header className="flex-shrink-0 shadow-md z-10 bg-app-panel border-b border-app-border-main">
         <Toolbar
           onFormat={handleFormat}
           onNew={() => {
             // Create new tab with default welcome content (no parameters = default tab)
             createNewTab();
-
-            // Reset GitHub state for new file
-            setGithubState(prev => ({ ...prev, currentFile: null }));
 
             editorRef.current?.focus();
           }}
@@ -1023,10 +862,6 @@ const App: React.FC = () => {
           setIsAboutModalOpen={setIsAboutModalOpen}
           // Update functionality
           onUpdate={handleUpdate}
-          // GitHub integration props
-          githubState={githubState}
-          onGitHubConnect={handleGitHubConnect}
-          onGitHubDisconnect={handleGitHubDisconnect}
           // Save state props
           hasUnsavedChanges={hasUnsavedChangesForToolbar()}
           // Linter props
@@ -1066,9 +901,6 @@ const App: React.FC = () => {
             onTabCreate={() => {
               // Create new tab with default welcome content (no parameters = default tab)
               createNewTab();
-
-              // Reset GitHub state for new file
-              setGithubState(prev => ({ ...prev, currentFile: null }));
 
               editorRef.current?.focus();
             }}
@@ -1193,35 +1025,6 @@ const App: React.FC = () => {
         onClose={() => setIsUpdateInfoModalOpen(false)}
         status={updateInfoStatus}
         buildInfo={updateBuildInfo}
-      />
-
-      {/* GitHub Integration Modals */}
-      <GitHubModal
-        isOpen={isGitHubModalOpen}
-        onClose={() => setIsGitHubModalOpen(false)}
-        repositories={githubState.repositories}
-        selectedRepository={githubState.currentRepository}
-        currentPath={githubState.currentPath}
-        files={githubState.files}
-        onRepositorySelect={handleRepositorySelect}
-        onFileSelect={handleFileSelect}
-        onNavigate={handleGitHubNavigate}
-        isLoading={githubState.isLoadingRepos}
-        isLoadingFiles={githubState.isLoadingFiles}
-        error={githubState.error || undefined}
-      />
-
-      <SaveOptionsModal
-        isOpen={isSaveOptionsModalOpen}
-        onClose={() => setIsSaveOptionsModalOpen(false)}
-        currentFile={githubState.currentFile || undefined}
-        hasChanges={hasUnsavedChanges()}
-        onLocalSave={handleSaveFile}
-        onGitHubSave={handleGitHubSave}
-        isCommitting={githubState.isCommitting}
-        commitError={githubState.error || undefined}
-        isConnected={githubState.auth.isConnected}
-        canPush={githubState.currentRepository?.permissions?.push ?? false}
       />
 
       {/* Restore Session Dialog (desktop only) */}

@@ -52,10 +52,6 @@ export default defineConfig({
           if (id.includes('jspdf') || id.includes('html2canvas')) {
             return 'export-libs';
           }
-          // GitHub integration
-          if (id.includes('@octokit/') || id.includes('js-base64')) {
-            return 'github-integration';
-          }
           // React vendor
           if (id.includes('react-dom') || id.includes('react/')) {
             return 'react-vendor';

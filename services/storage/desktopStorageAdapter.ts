@@ -101,34 +101,6 @@ export class DesktopStorageAdapter implements StorageService {
     return this._cachedSettings;
   }
 
-  // --- GitHub Token ---
-  saveGitHubToken(tokenData: unknown): void {
-    this.writeJson('github-token.json', tokenData);
-  }
-
-  loadGitHubToken(): unknown | null {
-    return this._cachedGitHubToken;
-  }
-
-  clearGitHubToken(): void {
-    this._cachedGitHubToken = null;
-    this.removeFile('github-token.json');
-  }
-
-  // --- OAuth State ---
-  saveOAuthState(state: string): void {
-    this.writeJson('oauth-state.json', { state });
-  }
-
-  loadOAuthState(): string | null {
-    return this._cachedOAuthState;
-  }
-
-  clearOAuthState(): void {
-    this._cachedOAuthState = null;
-    this.removeFile('oauth-state.json');
-  }
-
   // --- Update Flag ---
   saveUpdatePending(pending: boolean): void {
     if (pending) {
@@ -170,8 +142,6 @@ export class DesktopStorageAdapter implements StorageService {
   // --- Cached data (populated by init) ---
   private _cachedTabs: PersistedTabState | null = null;
   private _cachedSettings: EditorSettings | null = null;
-  private _cachedGitHubToken: unknown | null = null;
-  private _cachedOAuthState: string | null = null;
   private _cachedUpdatePending = false;
   private _cachedWorkspaces: WorkspacesMap = {};
 
@@ -182,20 +152,20 @@ export class DesktopStorageAdapter implements StorageService {
   async init(): Promise<void> {
     await this.ensureInit();
 
-    const [tabs, settings, token, oauthState, updatePending, workspaces] = await Promise.all([
+    const [tabs, settings, updatePending, workspaces] = await Promise.all([
       this.readJson<PersistedTabState>('tabs.json'),
       this.readJson<EditorSettings>('settings.json'),
-      this.readJson<unknown>('github-token.json'),
-      this.readJson<{ state: string }>('oauth-state.json'),
       this.readJson<{ pending: boolean }>('update-pending.json'),
       this.readJson<WorkspacesMap>('workspaces.json'),
     ]);
 
     this._cachedTabs = tabs;
     this._cachedSettings = settings;
-    this._cachedGitHubToken = token;
-    this._cachedOAuthState = oauthState?.state ?? null;
     this._cachedUpdatePending = updatePending?.pending ?? false;
     this._cachedWorkspaces = workspaces ?? {};
+
+    // Remove stored GitHub tokens from the former GitHub integration
+    void this.removeFile('github-token.json');
+    void this.removeFile('oauth-state.json');
   }
 }

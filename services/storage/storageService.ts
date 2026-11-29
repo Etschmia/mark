@@ -27,16 +27,6 @@ export interface StorageService {
   saveSettings(settings: EditorSettings): void;
   loadSettings(): EditorSettings | null;
 
-  // GitHub auth
-  saveGitHubToken(tokenData: unknown): void;
-  loadGitHubToken(): unknown | null;
-  clearGitHubToken(): void;
-
-  // GitHub OAuth state (temporary CSRF token)
-  saveOAuthState(state: string): void;
-  loadOAuthState(): string | null;
-  clearOAuthState(): void;
-
   // Update flag
   saveUpdatePending(pending: boolean): void;
   loadUpdatePending(): boolean;

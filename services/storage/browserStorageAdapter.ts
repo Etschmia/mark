@@ -4,8 +4,8 @@ import { StorageService, WorkspaceStateData, WorkspacesMap } from './storageServ
 
 const TABS_KEY = 'markdown-editor-tabs';
 const SETTINGS_KEY = 'markdown-editor-settings';
-const GITHUB_TOKEN_KEY = 'github_token';
-const OAUTH_STATE_KEY = 'github_oauth_state';
+// Leftovers of the removed GitHub integration; deleted once on startup
+const LEGACY_GITHUB_KEYS = ['github_token', 'github_oauth_state'];
 const UPDATE_PENDING_KEY = 'app-update-pending';
 
 /**
@@ -13,6 +13,15 @@ const UPDATE_PENDING_KEY = 'app-update-pending';
  * This preserves the exact same behavior the app had before the abstraction.
  */
 export class BrowserStorageAdapter implements StorageService {
+  constructor() {
+    // Remove stored GitHub tokens from the former GitHub integration
+    try {
+      LEGACY_GITHUB_KEYS.forEach(key => localStorage.removeItem(key));
+    } catch {
+      // localStorage unavailable (e.g. privacy mode) - nothing to clean up
+    }
+  }
+
   // --- Tabs ---
   saveTabs(state: PersistedTabState): void {
     try {
@@ -56,59 +65,6 @@ export class BrowserStorageAdapter implements StorageService {
     } catch (error) {
       console.warn('Failed to load settings from localStorage:', error);
       return null;
-    }
-  }
-
-  // --- GitHub Token ---
-  saveGitHubToken(tokenData: unknown): void {
-    try {
-      localStorage.setItem(GITHUB_TOKEN_KEY, JSON.stringify(tokenData));
-    } catch (error) {
-      console.warn('Failed to persist GitHub token:', error);
-    }
-  }
-
-  loadGitHubToken(): unknown | null {
-    try {
-      const stored = localStorage.getItem(GITHUB_TOKEN_KEY);
-      return stored ? JSON.parse(stored) : null;
-    } catch (error) {
-      console.warn('Failed to load GitHub token:', error);
-      return null;
-    }
-  }
-
-  clearGitHubToken(): void {
-    try {
-      localStorage.removeItem(GITHUB_TOKEN_KEY);
-    } catch (error) {
-      console.warn('Failed to clear GitHub token:', error);
-    }
-  }
-
-  // --- OAuth State ---
-  saveOAuthState(state: string): void {
-    try {
-      localStorage.setItem(OAUTH_STATE_KEY, state);
-    } catch (error) {
-      console.warn('Failed to persist OAuth state:', error);
-    }
-  }
-
-  loadOAuthState(): string | null {
-    try {
-      return localStorage.getItem(OAUTH_STATE_KEY);
-    } catch (error) {
-      console.warn('Failed to load OAuth state:', error);
-      return null;
-    }
-  }
-
-  clearOAuthState(): void {
-    try {
-      localStorage.removeItem(OAUTH_STATE_KEY);
-    } catch (error) {
-      console.warn('Failed to clear OAuth state:', error);
     }
   }
 
