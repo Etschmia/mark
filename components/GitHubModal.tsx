@@ -79,7 +79,7 @@ export const GitHubModal: React.FC<GitHubModalProps> = ({
 
   const handleBackToRepositories = () => {
     setCurrentView('repositories');
-    onRepositorySelect(null as any); // Reset selected repository
+    onRepositorySelect(null); // Reset selected repository
   };
 
   const formatFileSize = (bytes: number) => {
@@ -92,6 +92,7 @@ export const GitHubModal: React.FC<GitHubModalProps> = ({
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return 'unknown';
     const now = new Date();
     const diffTime = Math.abs(now.getTime() - date.getTime());
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));

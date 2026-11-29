@@ -73,16 +73,16 @@ export interface GitHubFile {
   sha: string;
   size: number;
   url: string;
-  html_url: string;
-  git_url: string;
+  html_url: string | null;
+  git_url: string | null;
   download_url: string | null;
   type: 'file' | 'dir';
   content?: string; // Base64 encoded content
   encoding?: 'base64';
   _links: {
     self: string;
-    git: string;
-    html: string;
+    git: string | null;
+    html: string | null;
   };
 }
 
@@ -143,7 +143,7 @@ export interface GitHubModalProps {
   selectedRepository: GitHubRepository | null;
   currentPath: string;
   files: GitHubFile[];
-  onRepositorySelect: (repo: GitHubRepository) => void;
+  onRepositorySelect: (repo: GitHubRepository | null) => void;
   onFileSelect: (file: GitHubFile) => void;
   onNavigate: (path: string) => void;
   isLoading: boolean;

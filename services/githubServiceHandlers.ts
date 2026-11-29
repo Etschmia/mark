@@ -8,7 +8,7 @@ interface UseGitHubServiceHandlersParams {
   setGithubState: React.Dispatch<React.SetStateAction<GitHubState>>;
   isOffline: boolean;
   setIsGitHubModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  createNewTab: (content?: string, filename?: string, fileHandle?: any, fileSource?: FileSource) => string;
+  createNewTab: (content?: string, filename?: string, fileHandle?: FileSystemFileHandle, fileSource?: FileSource) => string;
   switchToTab: (tabId: string) => boolean;
   tabManagerRef: React.RefObject<TabManager>;
   syncStateToActiveTab: () => void;
@@ -214,7 +214,20 @@ export const useGitHubServiceHandlers = ({
     }
   }, [githubState.auth.isConnected, handleGitHubConnect, isOffline, setGithubState, setIsGitHubModalOpen]);
 
-  const handleRepositorySelect = useCallback(async (repository: GitHubRepository) => {
+  const handleRepositorySelect = useCallback(async (repository: GitHubRepository | null) => {
+    // null = back to the repository list: clear the selection instead of loading contents
+    if (!repository) {
+      setGithubState(prev => ({
+        ...prev,
+        currentRepository: null,
+        currentPath: '',
+        files: [],
+        isLoadingFiles: false,
+        error: null
+      }));
+      return;
+    }
+
     try {
       setGithubState(prev => ({
         ...prev,
@@ -283,7 +296,7 @@ export const useGitHubServiceHandlers = ({
       );
 
       // Create new tab for the GitHub file
-      const newTabId = createNewTab(content, file.name, null, fileSource);
+      const newTabId = createNewTab(content, file.name, undefined, fileSource);
 
       // Update the new tab's original content for change tracking
       tabManagerRef.current?.updateTabOriginalContent(newTabId, content);

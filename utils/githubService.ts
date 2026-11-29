@@ -1,23 +1,19 @@
-// Dynamic imports for GitHub dependencies
-let Octokit: any = null;
-let base64Decode: any = null;
-let base64Encode: any = null;
+// Dynamic imports for GitHub dependencies (type-only imports keep them out of the main bundle)
+type OctokitClient = import('@octokit/rest').Octokit;
+
+interface GitHubDependencies {
+  Octokit: typeof import('@octokit/rest').Octokit;
+  base64Decode: typeof import('js-base64').decode;
+  base64Encode: typeof import('js-base64').encode;
+}
 
 // Cache for loaded modules
-const moduleCache = {
-  octokit: null as any,
-  base64Decode: null as any,
-  base64Encode: null as any
-};
+let dependencyCache: GitHubDependencies | null = null;
 
 // Dynamic loader for GitHub dependencies
-const loadGitHubDependencies = async () => {
-  if (moduleCache.octokit && moduleCache.base64Decode && moduleCache.base64Encode) {
-    return {
-      Octokit: moduleCache.octokit,
-      base64Decode: moduleCache.base64Decode,
-      base64Encode: moduleCache.base64Encode
-    };
+const loadGitHubDependencies = async (): Promise<GitHubDependencies> => {
+  if (dependencyCache) {
+    return dependencyCache;
   }
 
   try {
@@ -26,15 +22,12 @@ const loadGitHubDependencies = async () => {
       import('js-base64')
     ]);
 
-    moduleCache.octokit = octokitModule.Octokit;
-    moduleCache.base64Decode = base64Module.decode;
-    moduleCache.base64Encode = base64Module.encode;
-
-    return {
-      Octokit: moduleCache.octokit,
-      base64Decode: moduleCache.base64Decode,
-      base64Encode: moduleCache.base64Encode
+    dependencyCache = {
+      Octokit: octokitModule.Octokit,
+      base64Decode: base64Module.decode,
+      base64Encode: base64Module.encode
     };
+    return dependencyCache;
   } catch (error) {
     console.error('Failed to load GitHub dependencies:', error);
     throw error;
@@ -50,8 +43,12 @@ import type {
   GitHubCommitOptions
 } from '../types';
 
+type GitHubCommitInfo = Awaited<
+  ReturnType<OctokitClient['rest']['repos']['createOrUpdateFileContents']>
+>['data']['commit'];
+
 class GitHubService {
-  private octokit: any | null = null;
+  private octokit: OctokitClient | null = null;
   private storage: StorageService;
 
   constructor() {
@@ -128,13 +125,14 @@ Note: This is required because this app runs entirely in your browser for securi
     try {
       const { Octokit } = await loadGitHubDependencies();
       
-      // Initialize Octokit with the token
-      this.octokit = new Octokit({
+      // Initialize Octokit with the token and validate it before keeping the client
+      const octokit = new Octokit({
         auth: token
       });
 
       // Get user information to validate token
-      const { data: user } = await this.octokit.rest.users.getAuthenticated();
+      const { data: user } = await octokit.rest.users.getAuthenticated();
+      this.octokit = octokit;
 
       // Store token securely
       this.storeToken(token);
@@ -160,11 +158,12 @@ Note: This is required because this app runs entirely in your browser for securi
     try {
       const { Octokit } = await loadGitHubDependencies();
       
-      this.octokit = new Octokit({
+      const octokit = new Octokit({
         auth: token
       });
 
-      const { data: user } = await this.octokit.rest.users.getAuthenticated();
+      const { data: user } = await octokit.rest.users.getAuthenticated();
+      this.octokit = octokit;
 
       return {
         id: user.id,
@@ -205,7 +204,7 @@ Note: This is required because this app runs entirely in your browser for securi
         page: options.page || 1
       });
 
-      return repos.map((repo: any) => ({
+      return repos.map(repo => ({
         id: repo.id,
         name: repo.name,
         full_name: repo.full_name,
@@ -219,8 +218,9 @@ Note: This is required because this app runs entirely in your browser for securi
         clone_url: repo.clone_url,
         ssh_url: repo.ssh_url,
         default_branch: repo.default_branch,
-        updated_at: repo.updated_at,
-        pushed_at: repo.pushed_at || repo.updated_at,
+        // GitHub may return null timestamps; fall back so sorting/date display stay valid
+        updated_at: repo.updated_at ?? repo.pushed_at ?? repo.created_at ?? '',
+        pushed_at: repo.pushed_at ?? repo.updated_at ?? repo.created_at ?? '',
         language: repo.language,
         stargazers_count: repo.stargazers_count,
         forks_count: repo.forks_count,
@@ -330,7 +330,7 @@ Note: This is required because this app runs entirely in your browser for securi
     path: string,
     content: string,
     options: GitHubCommitOptions
-  ): Promise<{ commit: any; content: GitHubFile }> {
+  ): Promise<{ commit: GitHubCommitInfo; content: GitHubFile }> {
     if (!this.octokit) {
       throw new Error('GitHub not authenticated');
     }
@@ -352,22 +352,28 @@ Note: This is required because this app runs entirely in your browser for securi
         committer: options.committer
       });
 
+      // GitHub only omits content on deletions; without the new SHA the next save would fail
+      const saved = data.content;
+      if (!saved?.sha) {
+        throw new Error('GitHub response did not include the new file SHA');
+      }
+
       return {
         commit: data.commit,
         content: {
-          name: data.content.name,
-          path: data.content.path,
-          sha: data.content.sha,
-          size: data.content.size,
-          url: data.content.url,
-          html_url: data.content.html_url,
-          git_url: data.content.git_url,
-          download_url: data.content.download_url,
+          name: saved.name ?? path.split('/').pop() ?? path,
+          path: saved.path ?? path,
+          sha: saved.sha,
+          size: saved.size ?? 0,
+          url: saved.url ?? '',
+          html_url: saved.html_url ?? null,
+          git_url: saved.git_url ?? null,
+          download_url: saved.download_url ?? null,
           type: 'file',
           _links: {
-            self: data.content._links.self,
-            git: data.content._links.git,
-            html: data.content._links.html
+            self: saved._links?.self ?? '',
+            git: saved._links?.git ?? null,
+            html: saved._links?.html ?? null
           }
         }
       };
