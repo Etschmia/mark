@@ -3,17 +3,6 @@ import { TabManager } from '../utils/tabManager';
 import { GitHubState, FileSource } from '../types';
 import { isDesktopApp } from '../utils/environment';
 
-// Minimal types for File System Access API
-interface FileSystemFileHandle {
-  getFile: () => Promise<File>;
-  createWritable: () => Promise<FileSystemWritableFileStream>;
-  name: string;
-}
-
-interface FileSystemWritableFileStream {
-  write: (data: BlobPart) => Promise<void>;
-  close: () => Promise<void>;
-}
 
 // Augment the global Window type
 declare global {
@@ -231,7 +220,7 @@ export const useFileService = ({
             switchToTab(existingTab.id);
             return;
           }
-          createNewTab(content, file.name, null, { type: 'local' });
+          createNewTab(content, file.name, undefined, { type: 'local' });
           setGithubState(prev => ({ ...prev, currentFile: null }));
         };
         reader.readAsText(file);

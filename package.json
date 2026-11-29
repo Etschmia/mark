@@ -1,11 +1,12 @@
 {
   "name": "markdown-editor-pro",
   "private": true,
-  "version": "2.3.0",
+  "version": "2.3.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/generateBuildInfo.mjs && node scripts/updateServiceWorkerVersion.mjs && vite build",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && node scripts/generateBuildInfo.mjs && node scripts/updateServiceWorkerVersion.mjs && vite build",
     "build:dev": "vite build",
     "preview": "vite preview",
     "generate-icons": "node scripts/generateIcons.mjs",

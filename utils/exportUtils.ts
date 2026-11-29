@@ -136,9 +136,9 @@ const ALLOWED_ATTR = [
  */
 function sanitizeHtmlColors(html: string): string {
   // Regular expression to match style attributes and their values
-  return html.replace(/style\s*=\s*["']([^"']*)["']/gi, (_, styles) => {
+  return html.replace(/style\s*=\s*["']([^"']*)["']/gi, (_: string, styles: string) => {
     // Replace any oklch color functions with safe fallbacks
-    const sanitizedStyles = styles.replace(/(color|background-color|border-color)\s*:\s*[^;]*oklch\([^)]*\)[^;]*/gi, (match, property) => {
+    const sanitizedStyles = styles.replace(/(color|background-color|border-color)\s*:\s*[^;]*oklch\([^)]*\)[^;]*/gi, (match: string, property: string) => {
       // Replace the entire color declaration with a safe fallback
       if (property === 'color') {
         return `${property}: #333333`;

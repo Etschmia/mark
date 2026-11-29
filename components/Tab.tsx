@@ -23,7 +23,7 @@ export const Tab: React.FC<TabProps> = ({
     onClose();
   };
 
-  const handleContextMenu = (e: React.MouseEvent) => {
+  const handleContextMenu = (e: React.MouseEvent<HTMLElement>) => {
     e.preventDefault();
     e.stopPropagation();
     onContextMenu(e);

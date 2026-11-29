@@ -3,7 +3,7 @@ import { useCallback, useEffect } from 'react';
 interface UseResizerParams {
   isResizing: boolean;
   setIsResizing: React.Dispatch<React.SetStateAction<boolean>>;
-  mainRef: React.RefObject<HTMLElement>;
+  mainRef: React.RefObject<HTMLElement | null>;
 }
 
 export const useResizer = ({

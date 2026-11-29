@@ -171,17 +171,6 @@ export interface FileSource {
   sha?: string;
 }
 
-// File System Access API Types
-export interface FileSystemFileHandle {
-  getFile: () => Promise<File>;
-  createWritable: () => Promise<FileSystemWritableFileStream>;
-  name: string;
-}
-
-export interface FileSystemWritableFileStream {
-  write: (data: BlobPart) => Promise<void>;
-  close: () => Promise<void>;
-}
 
 // Tab Management Types
 export interface EditorState {

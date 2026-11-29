@@ -3,17 +3,6 @@ import { TabManager } from '../utils/tabManager';
 import { TabManagerState, FileSource, EditorState } from '../types';
 import { lintMarkdown } from '../utils/markdownLinter';
 
-// Minimal types for File System Access API
-interface FileSystemFileHandle {
-  getFile: () => Promise<File>;
-  createWritable: () => Promise<FileSystemWritableFileStream>;
-  name: string;
-}
-
-interface FileSystemWritableFileStream {
-  write: (data: BlobPart) => Promise<void>;
-  close: () => Promise<void>;
-}
 
 interface UseTabManagerParams {
   tabManagerRef: React.RefObject<TabManager>;

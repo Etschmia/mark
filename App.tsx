@@ -46,17 +46,6 @@ import { useWorkspace } from './hooks/useWorkspace';
 import { WorkspaceSidebar } from './components/WorkspaceSidebar';
 import { RestoreSessionDialog } from './components/RestoreSessionDialog';
 
-// Minimal types for File System Access API to support modern file saving
-// and avoid TypeScript errors.
-interface FileSystemFileHandle {
-  getFile: () => Promise<File>;
-  createWritable: () => Promise<FileSystemWritableFileStream>;
-  name: string;
-}
-interface FileSystemWritableFileStream {
-  write: (data: BlobPart) => Promise<void>;
-  close: () => Promise<void>;
-}
 // Augment the global Window type
 declare global {
   interface Window {
@@ -781,7 +770,7 @@ const App: React.FC = () => {
 
     if (action === 'new') {
       // Handle new file action
-      createNewTab('', 'untitled.md', null, { type: 'local' });
+      createNewTab('', 'untitled.md', undefined, { type: 'local' });
     } else if (action === 'help') {
       setIsHelpModalOpen(true);
     }

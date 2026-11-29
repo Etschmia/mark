@@ -4,7 +4,7 @@ import { EditorState } from '../types';
 
 interface UseScrollSyncParams {
   isSyncingScroll: React.RefObject<boolean>;
-  previewRef: React.RefObject<HTMLDivElement>;
+  previewRef: React.RefObject<HTMLDivElement | null>;
   editorRef: React.RefObject<any>;
   tabManagerRef: React.RefObject<TabManager>;
   editorStateDebounceRef: React.RefObject<number | null>;

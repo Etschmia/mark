@@ -205,7 +205,7 @@ Note: This is required because this app runs entirely in your browser for securi
         page: options.page || 1
       });
 
-      return repos.map(repo => ({
+      return repos.map((repo: any) => ({
         id: repo.id,
         name: repo.name,
         full_name: repo.full_name,

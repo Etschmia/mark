@@ -6,6 +6,7 @@ import { markdown } from '@codemirror/lang-markdown';
 import { indentWithTab } from '@codemirror/commands';
 import { searchKeymap, openSearchPanel } from '@codemirror/search';
 import { basicDark, basicLight } from '@uiw/codemirror-themes-all';
+import type { FormatType } from '../types';
 import { EditorSettings } from './SettingsModal';
 import { getAppThemeById, getScrollbarColors } from '../utils/appThemes';
 
@@ -113,7 +114,7 @@ const customSearchKeymap = [
 ];
 
 // Create formatting keymap
-const createFormattingKeymap = (onFormat?: (formatType: string, options?: any) => void) => {
+const createFormattingKeymap = (onFormat?: (formatType: FormatType, options?: { language?: string }) => void) => {
   if (!onFormat) return [];
 
   return [
@@ -255,7 +256,7 @@ interface EditorProps {
   value: string;
   onChange: (value: string, cursor?: { line: number, column: number }) => void;
   onScroll?: (event: Event) => void;
-  onFormat?: (formatType: string, options?: any) => void;
+  onFormat?: (formatType: FormatType, options?: { language?: string }) => void;
   settings: EditorSettings;
   theme: Extension;
 }

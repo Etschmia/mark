@@ -1,8 +1,9 @@
 import { useCallback } from 'react';
 import { FormatType } from '../types';
+import type { EditorRef } from '../components/Editor';
 
 interface UseFormattingParams {
-  editorRef: React.RefObject<any>;
+  editorRef: React.RefObject<EditorRef | null>;
   addHistoryEntry: (newMarkdown: string) => void;
   handleNewFile: () => void;
   handleSaveFile: () => Promise<void>;
