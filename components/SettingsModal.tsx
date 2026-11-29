@@ -6,6 +6,10 @@ export interface EditorSettings {
   debounceTime: number;
   showLineNumbers: boolean;
   themeId: string;
+  /** Zoom factor in % applied on top of fontSize (status bar slider) */
+  editorZoom: number;
+  /** Zoom factor in % for the preview (status bar slider) */
+  previewZoom: number;
 }
 
 export const defaultEditorSettings: EditorSettings = {
@@ -13,6 +17,8 @@ export const defaultEditorSettings: EditorSettings = {
   debounceTime: 500,
   showLineNumbers: false,
   themeId: 'claude-dark',
+  editorZoom: 100,
+  previewZoom: 100,
 };
 
 interface SettingsModalProps {

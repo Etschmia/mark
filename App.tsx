@@ -23,6 +23,7 @@ import { TabContextMenu } from './components/TabContextMenu';
 import { checkAndInstallUpdate, checkUpdateCompletion } from './utils/updateManager';
 import { getStorageService } from './services/storage';
 import { StatusBar } from './components/StatusBar';
+import { ZoomControl, EditorZoomIcon, PreviewZoomIcon, clampZoom } from './components/ZoomControl';
 import { LinterPanel } from './components/LinterPanel';
 import { lintMarkdown, LintResult, LintError, applyAutoFix } from './utils/markdownLinter';
 
@@ -83,6 +84,8 @@ const App: React.FC = () => {
           debounceTime: typeof parsed.debounceTime === 'number' ? parsed.debounceTime : defaultEditorSettings.debounceTime,
           showLineNumbers: typeof parsed.showLineNumbers === 'boolean' ? parsed.showLineNumbers : defaultEditorSettings.showLineNumbers,
           themeId: typeof parsed.themeId === 'string' ? parsed.themeId : defaultEditorSettings.themeId,
+          editorZoom: clampZoom(parsed.editorZoom),
+          previewZoom: clampZoom(parsed.previewZoom),
         };
       }
 
@@ -956,6 +959,14 @@ const App: React.FC = () => {
     }, settings.debounceTime); // Use settings debounce time
   };
 
+  // Zoom sliders: update live while dragging, persist when released
+  const setZoom = (key: 'editorZoom' | 'previewZoom', value: number) => {
+    setSettings(prev => ({ ...prev, [key]: value }));
+  };
+  const commitZoom = (key: 'editorZoom' | 'previewZoom', value: number) => {
+    handleSettingsChange({ ...settings, [key]: value });
+  };
+
   const toggleLineNumbers = () => {
     handleSettingsChange({ ...settings, showLineNumbers: !settings.showLineNumbers });
   };
@@ -1102,6 +1113,15 @@ const App: React.FC = () => {
                   <span>{`Ln ${cursorPosition.line}, Col ${cursorPosition.column}`}</span>
                 ];
               })()}
+              right={
+                <ZoomControl
+                  label="Editor zoom"
+                  icon={<EditorZoomIcon />}
+                  value={settings.editorZoom}
+                  onChange={(v) => setZoom('editorZoom', v)}
+                  onCommit={(v) => commitZoom('editorZoom', v)}
+                />
+              }
             />
           </div>
         </div>
@@ -1123,11 +1143,21 @@ const App: React.FC = () => {
               scrollbarColors={getScrollbarColors(currentTheme)}
               onScroll={(event) => handleScroll('preview', event.nativeEvent)}
               ref={previewRef}
+              zoom={settings.previewZoom}
             />
             <StatusBar
               items={[
                 <span>{`${markdown.length} Chars`}</span>
               ]}
+              right={
+                <ZoomControl
+                  label="Preview zoom"
+                  icon={<PreviewZoomIcon />}
+                  value={settings.previewZoom}
+                  onChange={(v) => setZoom('previewZoom', v)}
+                  onCommit={(v) => commitZoom('previewZoom', v)}
+                />
+              }
             />
           </div>
         </div>

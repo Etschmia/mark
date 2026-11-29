@@ -86,6 +86,8 @@ interface PreviewProps {
   themeStyles: string;
   scrollbarColors: ScrollbarColors;
   onScroll: (event: React.UIEvent<HTMLDivElement>) => void;
+  /** Zoom in % (status bar slider); uses CSS zoom so rem-based theme sizes scale too */
+  zoom?: number;
 }
 
 // Add scrollbar styling to match the current app theme
@@ -149,7 +151,7 @@ const ALLOWED_ATTR = [
 ];
 
 
-export const Preview = forwardRef<HTMLDivElement, PreviewProps>(({ markdown, themeStyles, scrollbarColors, onScroll }, ref) => {
+export const Preview = forwardRef<HTMLDivElement, PreviewProps>(({ markdown, themeStyles, scrollbarColors, onScroll, zoom = 100 }, ref) => {
   const [sanitizedHtml, setSanitizedHtml] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [dependencies, setDependencies] = useState<{
@@ -258,7 +260,10 @@ export const Preview = forwardRef<HTMLDivElement, PreviewProps>(({ markdown, the
       >
         <style>{themeStyles}</style>
         <style>{getScrollbarStyles(scrollbarColors)}</style>
-        <div dangerouslySetInnerHTML={{ __html: sanitizedHtml }} />
+        <div
+          style={zoom !== 100 ? ({ zoom: zoom / 100 } as React.CSSProperties) : undefined}
+          dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+        />
       </div>
     </div>
   );

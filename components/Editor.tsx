@@ -376,7 +376,7 @@ export const Editor = forwardRef<EditorRef, EditorProps>(({ value, onChange, onS
       EditorView.theme({
         '&': {
           height: '100%',
-          fontSize: `${settings.fontSize}px`
+          fontSize: `calc(${settings.fontSize}px * var(--editor-zoom, 1))`
         },
         '.cm-editor': {
           height: '100%'
@@ -565,6 +565,11 @@ export const Editor = forwardRef<EditorRef, EditorProps>(({ value, onChange, onS
   }, [resolvedTheme, fallbackTheme, themeCompartment]);
 
 
+  // Zoom only changes a CSS variable; let CodeMirror re-measure line heights
+  useEffect(() => {
+    viewRef.current?.requestMeasure();
+  }, [settings.editorZoom]);
+
   // DO NOT update editor content from value prop during normal typing!
   // This causes cursor jumps. Content updates should only happen during tab switches
   // which are handled by recreating the editor with new initial content.
@@ -621,7 +626,11 @@ export const Editor = forwardRef<EditorRef, EditorProps>(({ value, onChange, onS
   return (
     <div className="rounded-t-lg h-full flex flex-col overflow-hidden bg-app-panel border border-app-border-main">
       <style>{scrollbarStyles}</style>
-      <div ref={editorRef} className="w-full h-full min-h-0" />
+      <div
+        ref={editorRef}
+        className="w-full h-full min-h-0"
+        style={{ '--editor-zoom': String((settings.editorZoom ?? 100) / 100) } as React.CSSProperties}
+      />
     </div>
   );
 });
